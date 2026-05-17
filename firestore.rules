@@ -1,0 +1,125 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Phase 3: Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Phase 4: Entity Validation
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt', 'updatedAt']) 
+        && data.uid is string && data.uid.size() <= 128
+        && data.email is string && data.email.size() <= 256
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && (data.displayName == null || (data.displayName is string && data.displayName.size() <= 100))
+        && (data.photoURL == null || (data.photoURL is string && data.photoURL.size() <= 500));
+    }
+
+    function isValidPost(data) {
+      return data.authorId is string && data.content is string && data.content.size() <= 500;
+    }
+
+    function isValidMessage(data) {
+      return data.senderId is string && data.text is string && data.text.size() <= 300;
+    }
+
+    function isValidRCoreXMemory(data) {
+      return data.userId is string && data.userId.size() <= 128
+        && data.role in ['user', 'model']
+        && (data.core == null || data.core in ['rcorex', 'claude', 'gpt', 'gemini', 'grok'])
+        && data.text is string && data.text.size() <= 5000;
+    }
+
+    function isValidRCoreXPreference(data) {
+      return data.userId is string && data.userId.size() <= 128
+        && data.preferences is map;
+    }
+
+    // Collection: Users
+    match /users/{userId} {
+      allow get: if isSignedIn(); // Allow reading other profiles for social
+      allow list: if isSignedIn(); // Allow searching for friends
+
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUser(incoming())
+        && incoming().uid == userId
+        && incoming().email == request.auth.token.email
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isOwner(userId)
+        && isValidUser(incoming())
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      
+      allow delete: if false;
+    }
+
+    // Collection: Posts
+    match /posts/{postId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() 
+        && isValidPost(incoming())
+        && incoming().authorId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if isSignedIn() && (
+        (incoming().diff(existing()).affectedKeys().hasOnly(['likes'])) // Allow liking
+        || (existing().authorId == request.auth.uid && incoming().authorId == existing().authorId) // Allow editing own
+      );
+      allow delete: if isSignedIn() && existing().authorId == request.auth.uid;
+    }
+
+    // Collection: Chats
+    match /chats/{chatId}/messages/{messageId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() 
+        && isValidMessage(incoming())
+        && incoming().senderId == request.auth.uid
+        && incoming().createdAt == request.time;
+    }
+
+    // Collection: R-CoreX Memories
+    match /rcorex_memories/{userId}/messages/{messageId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId)
+        && isValidRCoreXMemory(incoming())
+        && incoming().userId == userId
+        && incoming().createdAt == request.time;
+    }
+
+    // Collection: R-CoreX Preferences
+    match /rcorex_preferences/{userId} {
+      allow read: if isOwner(userId);
+      allow write: if isOwner(userId)
+        && isValidRCoreXPreference(incoming())
+        && incoming().userId == userId
+        && incoming().updatedAt == request.time;
+    }
+  }
+}

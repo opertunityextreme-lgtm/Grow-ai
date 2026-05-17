@@ -1,0 +1,8 @@
+{
+  "name": "Redemptive SaaS Platform",
+  "description": "A production-grade SaaS platform featuring immersive third-person POV awareness mode, holographic visualizations, ancestral tracking, and compliance management.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

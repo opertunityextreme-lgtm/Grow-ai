@@ -1,0 +1,93 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "User account information and system preferences.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "bio": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "createdAt", "updatedAt"]
+    },
+    "Post": {
+      "title": "Mesh Post",
+      "description": "A public thought sharing on the sovereign mesh.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "authorPhoto": { "type": "string" },
+        "content": { "type": "string" },
+        "likes": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "content", "createdAt"]
+    },
+    "ChatMessage": {
+      "title": "Public Node Message",
+      "description": "A message in a public chat group.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "text": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["senderId", "text", "createdAt"]
+    },
+    "RCoreXMemory": {
+      "title": "R-CoreX Intelligence Memory",
+      "description": "Persistent conversation history and contextual snippets for R-CoreX.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "role": { "type": "string", "enum": ["user", "model"] },
+        "core": { "type": "string", "enum": ["rcorex", "claude", "gpt", "gemini", "grok"] },
+        "text": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "role", "text", "createdAt"]
+    },
+    "RCoreXPreference": {
+      "title": "R-CoreX User Preferences",
+      "description": "Personalized configuration and learned preferences for a specific user within R-CoreX.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "preferences": { "type": "object" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "preferences", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": "User",
+      "description": "Stores user profiles."
+    },
+    "posts/{postId}": {
+      "schema": "Post",
+      "description": "Public social feed posts."
+    },
+    "chats/{chatId}/messages/{messageId}": {
+      "schema": "ChatMessage",
+      "description": "Messages within specific public chat nodes."
+    },
+    "rcorex_memories/{userId}/messages/{messageId}": {
+      "schema": "RCoreXMemory",
+      "description": "Private persistent chat history for R-CoreX."
+    },
+    "rcorex_preferences/{userId}": {
+      "schema": "RCoreXPreference",
+      "description": "User-specific brain-mesh preferences for R-CoreX."
+    }
+  }
+}
